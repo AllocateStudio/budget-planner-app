@@ -4,5 +4,8 @@
   "name": "budget-planner",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./dist" },
-  "routes": [{ "pattern": "budgetplanner.allocatestudio.com", "custom_domain": true }]
+  "routes": [{ "pattern": "budgetplanner.allocatestudio.com", "custom_domain": true }],
+  // Only our own address: no workers.dev or preview copies of the site.
+  "workers_dev": false,
+  "preview_urls": false
 }
