@@ -21,6 +21,10 @@
       to,
       query: test ? '?movetest' : '',
       oldSite: at?.origin === old,
+      // A home screen icon keeps its own storage, so it moves with a backup file instead.
+      icon: !!(
+        globalThis.navigator?.standalone || globalThis.matchMedia?.('(display-mode: standalone)').matches
+      ),
       newSite: at?.origin === to,
       window: null,
       from: null,
@@ -1550,7 +1554,11 @@
           ? `<div class="save-warning"><strong>Your saved budget could not be read.</strong><p>Nothing has been deleted. Changes are paused so it stays safe. Download a copy first, then restore a backup or start over.</p><div class="button-row">${btn('Download saved data', 'export-raw')}${btn('Restore backup', 'import')}${btn('Start over', 'reset-blocked', '', 'btn danger')}</div>${screen === 'Setup' ? '' : '<input type="file" id="import-file" accept="application/json,.json" hidden>'}</div>`
           : '') +
       (MOVE.oldSite
-        ? `<div class="move-notice"><strong>Budget Planner has a new home: ${MOVE.to.replace(/^https?:\/\//, '')}</strong><p>Your budget is still saved here, in this browser. Move it to the new address in one click, then bookmark the new address and use it from now on.</p><div class="button-row">${btn('Move my data', 'move-data', '', 'btn primary')}</div></div>`
+        ? `<div class="move-notice"><strong>Budget Planner has a new home: ${MOVE.to.replace(/^https?:\/\//, '')}</strong>${
+            MOVE.icon
+              ? `<p>This icon keeps its own copy of your budget. Move it with a backup file:</p><ol><li>Tap Export backup below and save the file to Files.</li><li>In Safari, open the new address and add it to your Home Screen.</li><li>Open the new icon, go to Setup, tap Import backup and choose the file.</li><li>Check your numbers, then delete this old icon.</li></ol><div class="button-row">${btn('Export backup', 'export', '', 'btn primary')}</div>`
+              : `<p>Your budget is still saved here, in this browser. Move it to the new address in one click, then bookmark the new address and use it from now on.</p><div class="button-row">${btn('Move my data', 'move-data', '', 'btn primary')}</div>`
+          }</div>`
         : '') +
       {
         Dashboard: dashboard,

@@ -2941,3 +2941,9 @@ td .transaction-type-badge,
   margin: 6px 0 12px;
   font-size: 14px;
 }
+.move-notice ol {
+  margin: -6px 0 12px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
