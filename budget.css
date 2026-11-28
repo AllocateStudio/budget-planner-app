@@ -2927,3 +2927,17 @@ td .transaction-type-badge,
     background: var(--bg);
   }
 }
+
+/* Old address only: where the app has moved and the one-click move. */
+.move-notice {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  box-shadow: 2px 3px 0 var(--ink);
+}
+.move-notice p {
+  margin: 6px 0 12px;
+  font-size: 14px;
+}

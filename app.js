@@ -8,6 +8,24 @@
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
       );
+  // Moving from GitHub Pages to our own domain. Locally, 127.0.0.1?movetest plays the old site
+  // and localhost?movetest the new one, so the whole move can be tried before going live.
+  const MOVE = (() => {
+    const at = globalThis.location,
+      test = /^(127\.0\.0\.1|localhost)$/.test(at?.hostname || '') && /movetest/.test(at.search),
+      old = test ? 'http://127.0.0.1:' + at.port : 'https://allocatestudio.github.io',
+      to = test ? 'http://localhost:' + at.port : 'https://budgetplanner.allocatestudio.com';
+    return {
+      app: 'budget-planner',
+      old,
+      to,
+      query: test ? '?movetest' : '',
+      oldSite: at?.origin === old,
+      newSite: at?.origin === to,
+      window: null,
+      from: null,
+    };
+  })();
   const uid = () =>
     crypto.randomUUID
       ? crypto.randomUUID()
@@ -1531,6 +1549,9 @@
         : blocked
           ? `<div class="save-warning"><strong>Your saved budget could not be read.</strong><p>Nothing has been deleted. Changes are paused so it stays safe. Download a copy first, then restore a backup or start over.</p><div class="button-row">${btn('Download saved data', 'export-raw')}${btn('Restore backup', 'import')}${btn('Start over', 'reset-blocked', '', 'btn danger')}</div>${screen === 'Setup' ? '' : '<input type="file" id="import-file" accept="application/json,.json" hidden>'}</div>`
           : '') +
+      (MOVE.oldSite
+        ? `<div class="move-notice"><strong>Budget Planner has a new home: ${MOVE.to.replace(/^https?:\/\//, '')}</strong><p>Your budget is still saved here, in this browser. Move it to the new address in one click, then bookmark the new address and use it from now on.</p><div class="button-row">${btn('Move my data', 'move-data', '', 'btn primary')}</div></div>`
+        : '') +
       {
         Dashboard: dashboard,
         Transactions: transactionScreen,
@@ -3319,13 +3340,20 @@
         toast('Started a new budget.');
       }
     } else if (a === 'import') $('#import-file').click();
-    else if (a === 'import-confirm') {
+    else if (a === 'move-data') {
+      MOVE.window = globalThis.open(MOVE.to + '/' + MOVE.query + '#move', '_blank');
+      if (!MOVE.window) toast('Allow pop-ups for this site, then try again.');
+    } else if (a === 'import-confirm') {
       if (pendingImport && commit(pendingImport, true)) {
         pendingImport = null;
         filters.month = state.month;
         $('#editor').close();
         render();
-        toast('Backup restored.');
+        if (MOVE.from) {
+          MOVE.from.postMessage({ type: 'allocate-move-done', app: MOVE.app }, MOVE.old);
+          MOVE.from = null;
+          toast('Your budget has moved here.');
+        } else toast('Backup restored.');
       }
     }
   });
@@ -3578,6 +3606,45 @@
       $('#search').setSelectionRange(cursor, cursor);
     }
   });
+  // The old address hands its saved data to the new one inside the browser, never through a server.
+  // The new site asks first, like restoring a backup. Export and Import still work as before.
+  globalThis.addEventListener?.('message', (event) => {
+    const m = event.data || {};
+    if (m.app !== MOVE.app) return;
+    if (MOVE.oldSite && event.origin === MOVE.to && event.source === MOVE.window) {
+      if (m.type === 'allocate-move-ready')
+        MOVE.window.postMessage(
+          { type: 'allocate-move-data', app: MOVE.app, data: localStorage.getItem(KEY) },
+          MOVE.to,
+        );
+      else if (m.type === 'allocate-move-done')
+        toast('Your data is on the new site now. Use the new address from now on.');
+    } else if (
+      MOVE.newSite &&
+      event.origin === MOVE.old &&
+      event.source === globalThis.opener &&
+      m.type === 'allocate-move-data'
+    ) {
+      if (!m.data) {
+        toast('No saved budget was found at the old address.');
+        return;
+      }
+      try {
+        pendingImport = validateImport(JSON.parse(m.data));
+      } catch {
+        toast('The budget at the old address could not be read. Use Export there and Import here.');
+        return;
+      }
+      MOVE.from = event.source;
+      $('#editor').innerHTML =
+        `<h2 id="editor-title">Move your budget here?</h2><p class="settings-note">Your budget from the old address has ${pendingImport.transactions.length} transactions. It will replace anything already on this site. Download your current data first if you need to keep it.</p><div class="dialog-actions">${btn('Export current', 'export')}${btn('Cancel', 'close')}${btn('Move my budget', 'import-confirm', '', 'btn primary')}</div>`;
+      $('#editor').showModal();
+    }
+  });
+  if (MOVE.newSite && globalThis.location.hash === '#move' && globalThis.opener) {
+    globalThis.opener.postMessage({ type: 'allocate-move-ready', app: MOVE.app }, MOVE.old);
+    history.replaceState(null, '', globalThis.location.pathname + globalThis.location.search);
+  }
   // A new demo version must never replace saved or edited records on page load.
   // The latest dataset is available through the explicit Load sample data action.
   if (
