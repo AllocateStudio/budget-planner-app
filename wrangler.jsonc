@@ -1,6 +1,8 @@
-// Cloudflare: serves only the app files, copied into dist/ by the build command.
+// Cloudflare: serves only the app files, copied into dist/ by the build command,
+// on budgetplanner.allocatestudio.com (Cloudflare connects the domain on deploy).
 {
   "name": "budget-planner",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "budgetplanner.allocatestudio.com", "custom_domain": true }]
 }
