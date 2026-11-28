@@ -1,0 +1,6 @@
+// Cloudflare: serves only the app files, copied into dist/ by the build command.
+{
+  "name": "budget-planner",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" }
+}
